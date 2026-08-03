@@ -15,6 +15,11 @@ say()  { printf '\n\033[1m==> %s\033[0m\n' "$1"; }
 ok()   { printf '    \033[32m✓\033[0m %s\n' "$1"; }
 die()  { printf '\n\033[31mERROR:\033[0m %s\n' "$1" >&2; exit 1; }
 
+if [ ! -f "$HERE/model.conf" ]; then
+  cp "$HERE/model.conf.example" "$HERE/model.conf"
+  echo "created model.conf from the example"
+fi
+
 # ---------------------------------------------------------------- prerequisites
 say "Checking prerequisites"
 missing=()

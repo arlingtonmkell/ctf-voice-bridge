@@ -143,6 +143,14 @@ commands reach a coordinator that silently no-ops.
 **Local providers cost nothing, silently** — `calc_cost` short-circuits for
 `ollama` instead of logging `Could not calculate cost` every turn.
 
+**Auto-submit an unverified flag.** The solver prompt says to verify with
+`submit_flag` before reporting, and weaker models simply do not — they return a
+`FlagFound` structured output having never submitted anything. Upstream then
+treats the run as `GAVE_UP` *while holding the correct answer*. Observed with a
+local 9B that ran 43 bash calls, decoded the flag, and never submitted it once.
+The solver now submits a reported-but-unverified flag itself, through the
+swarm's existing dedup and cooldown path.
+
 **`bump_agent` argument shape.** Upstream takes a `model_spec` naming one solver;
 a 9B reliably put the technique in that field and the rationale in the other,
 producing a bump against a nonexistent solver that silently did nothing. The

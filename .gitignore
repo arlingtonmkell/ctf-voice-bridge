@@ -1,7 +1,11 @@
-# Secrets — never commit
+# Secrets - never commit
 .env
 *.env
 !.env.example
+
+# Your model choice, created from model.conf.example by bootstrap.sh.
+# Kept out of git so pulling never clobbers it.
+model.conf
 
 # Python
 .venv/

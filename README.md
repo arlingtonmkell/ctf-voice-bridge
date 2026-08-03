@@ -46,7 +46,8 @@ with a real window first:
 ./scripts/make-ollama-model.sh qwen2.5-coder:7b
 ```
 
-It prints a name. Put it in [`model.conf`](model.conf):
+It prints a name. Put it in `model.conf` (bootstrap created it from
+[`model.conf.example`](model.conf.example)):
 
 ```
 ollama/qwen2.5-coder-ctf

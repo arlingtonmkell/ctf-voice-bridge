@@ -1,9 +1,9 @@
-# The one line that decides which model runs everything — solvers and the
+# The one line that decides which model runs everything - solvers and the
 # coordinator both. Change it, restart, done.
 #
 # Format: <provider>/<model>[/<effort>]
 #
-#   LOCAL (Ollama) — free, no API key, needs the tool-calling shim:
+#   LOCAL (Ollama) - free, no API key, needs the tool-calling shim:
 #     ollama/llama3.1:8b
 #     ollama/qwen2.5-coder:7b
 #     ollama/<anything you have pulled>
@@ -14,12 +14,12 @@
 #         ./scripts/make-ollama-model.sh qwen2.5-coder:7b
 #     then point this at the name it prints (e.g. ollama/qwen2.5-coder-ctf).
 #
-#   HOSTED — better solve rates, costs money, needs a key in .env:
+#   HOSTED - better solve rates, costs money, needs a key in ctf-agent's .env:
 #     claude-sdk/claude-opus-4-6/max      ANTHROPIC_API_KEY
 #     codex/gpt-5.4                       OPENAI_API_KEY
 #     bedrock/us.anthropic.claude-opus-4-6-v1
 #
-# Comma-separate to race several models against each challenge at once — that is
+# Comma-separate to race several models against each challenge at once - that is
 # ctf-agent's whole design, and where it gets its solve rate:
 #     claude-sdk/claude-opus-4-6/max,codex/gpt-5.4
 #

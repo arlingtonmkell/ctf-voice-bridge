@@ -17,6 +17,15 @@ VAULT="${BRIDGE_VOICETREE_PROJECT:-$HOME/ctfvoice/vault}"
 SESSION="ctfvoice"
 export PATH="$HOME/.local/bin:$PATH"
 
+if [ ! -f "$HERE/model.conf" ]; then
+  if [ -f "$HERE/model.conf.example" ]; then
+    cp "$HERE/model.conf.example" "$HERE/model.conf"
+    echo "created model.conf from the example - edit it to pick your model"
+  else
+    echo "no model.conf; run ./scripts/bootstrap.sh first"; exit 1
+  fi
+fi
+
 MODEL="$(grep -vE '^\s*#|^\s*$' "$HERE/model.conf" | head -1 | tr -d '[:space:]')"
 [ -n "$MODEL" ] || { echo "model.conf has no model line"; exit 1; }
 
