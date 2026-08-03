@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTF Voice Bridge</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3;
+    --dim: #8b949e; --accent: #58a6ff; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f6f8fa; --panel:#fff; --line:#d0d7de; --text:#1f2328; --dim:#656d76; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); font-family: var(--mono);
+    font-size: 14px; line-height: 1.5;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+    position: sticky; top: 0; z-index: 10;
+  }
+  h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+  .spacer { flex: 1; }
+  .pill { font-size: 12px; color: var(--dim); }
+  .pill b { color: var(--text); font-weight: 600; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .up { background: var(--ok); } .down { background: var(--bad); }
+
+  #mic {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+    padding: 10px 18px; font: inherit; font-weight: 600;
+  }
+  #mic.listening { background: var(--bad); animation: pulse 1.4s ease-in-out infinite; }
+  #mic:disabled { background: var(--line); color: var(--dim); cursor: not-allowed; }
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.65 } }
+
+  main { display: grid; grid-template-columns: 1fr 380px; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  section > h2 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--dim);
+    margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); font-weight: 600;
+  }
+  .body { padding: 12px 14px; }
+
+  .chal { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  .chal:last-child { margin-bottom: 0; }
+  .chal-head { display: flex; align-items: center; gap: 10px; }
+  .chal-name { font-weight: 600; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--dim); }
+  .tag.running { color: var(--accent); border-color: var(--accent); }
+  .tag.solved  { color: var(--ok); border-color: var(--ok); }
+  .tag.stopped { color: var(--dim); }
+  .flag { color: var(--ok); font-weight: 600; word-break: break-all; }
+  .solver { margin: 8px 0 0 12px; padding-left: 10px; border-left: 2px solid var(--line); }
+  .solver-name { color: var(--accent); font-size: 12px; }
+  .findings { color: var(--dim); font-size: 12px; white-space: pre-wrap; margin-top: 3px; }
+
+  #transcript { max-height: 340px; overflow-y: auto; }
+  .line { padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+  .line:last-child { border-bottom: 0; }
+  .line .act { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; margin-right: 7px; }
+  .act.forward { color: var(--ok); } .act.drop { color: var(--dim); } .act.error { color: var(--bad); }
+  .heard { color: var(--text); }
+  #interim { color: var(--warn); font-style: italic; min-height: 20px; padding: 6px 0; }
+  .empty { color: var(--dim); font-style: italic; }
+  .hint { color: var(--dim); font-size: 12px; margin-top: 10px; }
+  code { background: rgba(110,118,129,.2); padding: 1px 5px; border-radius: 3px; }
+  #err { color: var(--bad); font-size: 12px; padding: 0 20px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <button id="mic">🎙 <span id="micLabel">Start listening</span></button>
+  <h1>CTF Voice Bridge</h1>
+  <div class="spacer"></div>
+  <span class="pill"><span id="coordDot" class="dot down"></span>coordinator</span>
+  <span class="pill">wake word <b id="wake">—</b></span>
+  <span class="pill">solved <b id="nSolved">0</b></span>
+  <span class="pill">swarms <b id="nSwarms">0</b></span>
+  <span class="pill">spent <b id="cost">$0.00</b></span>
+</header>
+<div id="err"></div>
+
+<main>
+  <section>
+    <h2>Swarms</h2>
+    <div class="body" id="swarms"><div class="empty">No swarms running.</div></div>
+  </section>
+
+  <section>
+    <h2>What it heard</h2>
+    <div class="body">
+      <div id="interim"></div>
+      <div id="transcript"><div class="empty">Nothing yet.</div></div>
+      <div class="hint">
+        Say <code>agent</code> then a command, e.g.<br>
+        “agent, spawn a swarm on caesar drift”<br>
+        “agent, tell the solvers to try rot13”
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+// ---- speech -------------------------------------------------------------
+// Uses the browser's own recogniser, so there is no API key and no audio
+// leaves the machine except through the browser's normal speech service.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+
+function send(text) {
+  return fetch('/voice', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text, force_flush: true})
+  }).then(r => r.json()).then(refreshTranscript).catch(e => showErr(e.message));
+}
+
+function showErr(m) { $('err').textContent = m ? 'error: ' + m : ''; }
+
+function startRec() {
+  if (!SR) { showErr('This browser has no SpeechRecognition. Use Chrome or Edge.'); return; }
+  rec = new SR();
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.lang = 'en-US';
+
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) { send(t.trim()); } else { interim += t; }
+    }
+    $('interim').textContent = interim;
+  };
+  rec.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    showErr('speech: ' + e.error);
+  };
+  // Chrome stops the recogniser on its own after a silence; restart so a long
+  // session does not quietly go deaf.
+  rec.onend = () => { if (listening) { try { rec.start(); } catch (_) {} } };
+
+  rec.start();
+  listening = true;
+  $('mic').classList.add('listening');
+  $('micLabel').textContent = 'Listening — click to stop';
+  showErr('');
+}
+
+function stopRec() {
+  listening = false;
+  if (rec) { try { rec.stop(); } catch (_) {} }
+  $('mic').classList.remove('listening');
+  $('micLabel').textContent = 'Start listening';
+  $('interim').textContent = '';
+}
+
+$('mic').onclick = () => listening ? stopRec() : startRec();
+if (!SR) { $('mic').disabled = true; $('micLabel').textContent = 'No mic support (use Chrome)'; }
+
+// ---- live state ---------------------------------------------------------
+function renderSwarms(state) {
+  const swarms = state.active_swarms || {};
+  const names = Object.keys(swarms).sort();
+  const el = $('swarms');
+  if (!names.length) { el.innerHTML = '<div class="empty">No swarms running.</div>'; return; }
+
+  el.innerHTML = names.map(name => {
+    const s = swarms[name] || {};
+    const agents = s.agents || {};
+    const status = s.winner ? 'solved' : (s.cancelled ? 'stopped' : 'running');
+    const solvers = Object.keys(agents).sort().map(spec => {
+      const a = agents[spec] || {};
+      const f = (a.findings || '').trim();
+      return `<div class="solver">
+        <div class="solver-name">${esc(spec)} <span class="tag ${esc(a.status)}">${esc(a.status || '?')}</span></div>
+        <div class="findings">${f ? esc(f) : 'no findings yet'}</div>
+      </div>`;
+    }).join('');
+    return `<div class="chal">
+      <div class="chal-head">
+        <span class="chal-name">${esc(name)}</span>
+        <span class="tag ${status}">${status}</span>
+      </div>
+      ${s.winner ? `<div class="flag">🚩 ${esc(s.winner)}</div>` : ''}
+      ${solvers}
+    </div>`;
+  }).join('');
+}
+
+function refreshState() {
+  fetch('/state').then(r => r.json()).then(st => {
+    if (st.error) { $('coordDot').className = 'dot down'; return; }
+    $('coordDot').className = 'dot up';
+    $('nSolved').textContent = (st.solved || []).length;
+    $('nSwarms').textContent = Object.keys(st.active_swarms || {}).length;
+    $('cost').textContent = '$' + Number(st.cost_usd || 0).toFixed(2);
+    renderSwarms(st);
+  }).catch(() => { $('coordDot').className = 'dot down'; });
+}
+
+function refreshTranscript() {
+  fetch('/transcript?limit=40').then(r => r.json()).then(d => {
+    const items = (d.entries || []).slice().reverse();
+    const el = $('transcript');
+    if (!items.length) { el.innerHTML = '<div class="empty">Nothing yet.</div>'; return; }
+    el.innerHTML = items.map(e =>
+      `<div class="line"><span class="act ${esc(e.action)}">${esc(e.action)}</span>` +
+      `<span class="heard">${esc(e.heard)}</span></div>`
+    ).join('');
+  }).catch(() => {});
+}
+
+function refreshHealth() {
+  fetch('/health').then(r => r.json()).then(h => {
+    $('wake').textContent = h.wake_word || '(off)';
+  }).catch(() => {});
+}
+
+refreshHealth(); refreshState(); refreshTranscript();
+setInterval(refreshState, 2000);
+setInterval(refreshTranscript, 3000);
+</script>
+</body>
+</html>

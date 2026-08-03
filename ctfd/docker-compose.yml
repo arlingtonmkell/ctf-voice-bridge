@@ -1,0 +1,27 @@
+# Local CTFd instance for developing/testing the voice -> swarm pipeline.
+# Deliberately SQLite-backed (no mysql/redis) so it is light on a 7.7GB WSL box.
+#
+#   docker compose up -d
+#   -> http://localhost:8000   (first visit runs the setup wizard)
+#
+# Never point the agent at a live competition while iterating.
+services:
+  ctfd:
+    image: ctfd/ctfd:3.7.7
+    container_name: ctfd-dev
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - UPLOAD_FOLDER=/var/uploads
+      - LOG_FOLDER=/var/log/CTFd
+      - REVERSE_PROXY=false
+    volumes:
+      - ctfd-uploads:/var/uploads
+      - ctfd-logs:/var/log/CTFd
+      - ctfd-data:/var/lib/CTFd
+
+volumes:
+  ctfd-uploads:
+  ctfd-logs:
+  ctfd-data:

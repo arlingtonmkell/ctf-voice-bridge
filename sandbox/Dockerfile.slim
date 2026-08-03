@@ -1,0 +1,35 @@
+# Slim CTF solver sandbox — enough to prove the voice -> swarm pipeline end to end
+# without waiting on the full image (SageMath, radare2-from-source, podman, torch).
+#
+#   docker build -f sandbox/Dockerfile.slim -t ctf-sandbox-slim .
+#
+# Use the upstream sandbox/Dockerfile.sandbox for real competition work; this one
+# deliberately omits the heavy crypto/rev tooling.
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TERM=xterm
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      # networking / interaction
+      netcat-openbsd curl wget socat \
+      # binary basics
+      binutils file xxd bsdmainutils gdb ltrace strace \
+      # common CTF helpers
+      unzip zip jq git ca-certificates ncurses-term \
+      # python
+      python3 python3-pip python3-dev \
+      # build
+      gcc g++ make \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN pip3 install --no-cache-dir \
+      pwntools \
+      pycryptodome \
+      requests \
+      sympy \
+      z3-solver
+
+WORKDIR /work
+CMD ["/bin/bash"]
